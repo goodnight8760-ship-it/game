@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그랑프리 레전드</title>
+<meta name="claude:search" content="실사풍 3D로 다시 만든 버전. 그랑프리 레전드는 브라우저에서 바로 하는 오픈휠 포뮬러 레이싱 게임입니다. 가상의 5개 팀과 5개 서킷(해안, 사막 야간, 알프스, 도심 야간, 빗길)에서 상대 차량 9대와 레이스를 펼칩니다. 레드라이트 출발, ERS 부스트, DRS, 타이어 마모와 피트스톱, 퀵 레이스와 5라운드 챔피언십 모드가 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Titillium+Web:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 중계 화면처럼 빠르고 단단한 레이스 데이
+   IDEA: 피트월의 타이밍 스크린 – 검은 패널, 빨간 악센트, 숫자는 크고 굵게
+   PICTURE: 도로가 흘러가는 레이스 화면 자체, 메뉴는 그 위의 반투명 카드
+   COLOUR and TYPE: 카본 블랙 #0b0c10, 레이스 레드 #e8102e, 흰 글자, 팀 색. 제목 Black Han Sans, 숫자 Titillium Web
+   LAYOUT: 16:9 한 화면, 선택은 카드 그리드, HUD는 중계 그래픽처럼 왼쪽 순위 타워·오른쪽 아래 계기판 */
+html,body{margin:0;height:100%;background:#050507;overflow:hidden;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+#wrap{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;margin:auto;top:50%;transform:translateY(-50%);user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl{background:#000}#hud{pointer-events:none}
+#ui{position:absolute;inset:0;font-family:"Titillium Web","Black Han Sans",sans-serif;color:#f2f2f4;pointer-events:none}
+#ui>*{pointer-events:auto}
+h1,h2,h3{font-family:"Black Han Sans",sans-serif;font-weight:400;margin:0;line-height:1.05}
+h1{font-size:4.6em;letter-spacing:.02em;font-style:italic;text-shadow:0 .06em 0 #000,0 0 .5em #e8102e66}
+h1 b{color:#e8102e;font-weight:400}
+h2{font-size:2.2em;font-style:italic}
+h3{font-size:1.2em;color:#c8c8d0}
+p{margin:0;line-height:1.4}
+.veil{position:absolute;inset:0;background:linear-gradient(90deg,#000c 0%,#0008 40%,#0000 70%);display:flex;flex-direction:column;justify-content:center;gap:1em;padding:0 6%}
+.panel{position:absolute;inset:3% 3%;background:#0b0c10f2;border-top:.25em solid #e8102e;border-radius:.3em;box-shadow:0 1em 3em #000c;padding:.9em 1.4em;display:flex;flex-direction:column;gap:.6em;overflow:auto}
+.btn{font:inherit;font-weight:900;font-size:1.25em;color:#fff;background:#e8102e;border:0;border-radius:.2em;padding:.45em 1.4em;cursor:pointer;font-style:italic;letter-spacing:.03em;min-height:44px;clip-path:polygon(.5em 0,100% 0,calc(100% - .5em) 100%,0 100%)}
+.btn:hover{filter:brightness(1.15)}.btn:active{transform:translateY(.08em)}
+.btn.dk{background:#2a2c34}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.opt:focus-visible{outline:.15em solid #fff;outline-offset:.15em}
+.row{display:flex;gap:.8em;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.menu{display:flex;flex-direction:column;gap:.7em;align-items:flex-start}
+.menu .btn{min-width:12em;text-align:left}
+.sub{font-size:1.2em;color:#c8c8d0}
+.grid{display:grid;gap:.7em}
+.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr))}.tight td,.tight th{padding:.08em .45em;font-size:.88em}
+.opt{font:inherit;color:#f2f2f4;text-align:left;background:#16171d;border:.12em solid #2a2c34;border-radius:.3em;padding:.4em .55em;cursor:pointer;display:flex;flex-direction:column;gap:.2em}
+.opt:hover{border-color:#555}
+.opt.on{border-color:#e8102e;background:#e8102e1c;box-shadow:0 0 0 .08em #e8102e}
+.opt img{width:100%;height:2.7em;object-fit:contain;border-radius:.2em;background:#0006}
+.opt b{font-family:"Black Han Sans";font-weight:400;font-size:1.15em}
+.opt small{color:#9a9aa6;font-size:.9em}
+.bar{height:.4em;background:#2a2c34;border-radius:1em;overflow:hidden}.bar i{display:block;height:100%;background:#e8102e}
+.st{display:grid;grid-template-columns:3.6em 1fr;gap:.1em .5em;align-items:center;font-size:.78em;color:#9a9aa6}
+.lab{font-size:.85em;color:#9a9aa6;text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:1.05em}
+td,th{padding:.3em .5em;text-align:left;border-bottom:.06em solid #ffffff12}
+th{font-size:.8em;color:#9a9aa6;letter-spacing:.1em;text-transform:uppercase}
+tr.me{background:#e8102e30}
+.pos{font-weight:900;font-style:italic;width:2.5em}
+.chip{display:inline-block;width:.3em;height:1em;vertical-align:-.15em;margin-right:.4em;border-radius:.1em}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:.35em 1em;font-size:1.05em}
+.keys kbd{font:inherit;font-weight:700;background:#2a2c34;border-radius:.2em;padding:0 .5em;text-align:center}
+#touch{position:absolute;inset:0;pointer-events:none;display:none}
+#touch button{pointer-events:auto;position:absolute;border-radius:1em;border:.15em solid #ffffff40;background:#0007;color:#fff;font:700 1.2em "Titillium Web",sans-serif;touch-action:none}
+@media (pointer:coarse){#touch.on{display:block}}
+@media (max-width:760px){.g5{grid-template-columns:repeat(3,minmax(0,1fr))}h1{font-size:3em}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="gl"></canvas>
+<canvas id="hud" width="1280" height="720"></canvas>
+<div id="ui"></div>
+<div id="touch">
+<button data-k="left" style="left:2%;bottom:6%;width:12%;height:26%">◀</button>
+<button data-k="right" style="left:15%;bottom:6%;width:12%;height:26%">▶</button>
+<button data-k="down" style="right:16%;bottom:6%;width:11%;height:22%">브레이크</button>
+<button data-k="up" style="right:2%;bottom:6%;width:12%;height:30%">가속</button>
+<button data-k="ers" style="right:16%;bottom:31%;width:11%;height:14%">ERS</button>
+<button data-k="drs" style="right:2%;bottom:39%;width:12%;height:14%">DRS</button>
+<button data-k="pit" style="left:2%;top:40%;width:8%;height:12%">피트</button>
+</div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
